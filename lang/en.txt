@@ -1,0 +1,246 @@
+# YimTool language mapping file — English (default)
+# Format: key=value ; lines starting with # are comments.
+# You can edit the text on the right side of "=" to customize wording.
+# Placeholders like {pid} are replaced at runtime; keep them intact.
+
+window.title=YimTool · YimMenuV2 + FSL Quick Launcher
+app.subtitle=GTA V Enhanced · YimMenuV2 + FSL Quick Launcher
+app.version=v0.1
+app.startup_log=YimTool started
+app.folder_dialog=Select GTA V Enhanced install folder (containing GTA5_Enhanced.exe)
+app.game_dir_set=Game folder set: {dir}
+app.game_dir_invalid=No GTA5_Enhanced.exe in the selected folder. Please choose the correct install folder.
+app.res_set=Resource updated: {label} → {path}
+app.res_invalid_fsl=Please select WINMM.dll as the FSL file
+app.res_invalid_xenos=Please select an .exe file as the injector
+app.res_invalid_menu=Please select a .dll file as the menu
+
+common.empty=(empty)
+common.sep=; 
+
+card1.title=① Environment
+card1.game_dir=Game folder
+card1.game_dir_missing=Not detected (click "Select folder…" to set manually)
+card1.source=Source: {src}
+card1.select=Select…
+card1.auto=Restore auto-detect
+card1.res_missing=Missing file
+card1.locked_tip=Game is running; folder and resources cannot be changed
+card1.pick_fsl_title=Select FSL file (WINMM.dll)
+card1.pick_xenos_title=Select injector (Xenos64.exe)
+card1.pick_menu_title=Select menu DLL
+card1.resources=Resources
+res.fsl=FSL
+res.injector=Injector
+res.menu=Menu
+res.ok={label}: {file} ({size} MB)
+res.missing={label}: missing {file}
+card1.game_proc=Game process
+card1.proc_running=● Running · PID {pid}
+card1.proc_stopped=● Not running
+card1.be_running=⚠ BattlEye process is running
+
+src.manual=Manual
+src.process=Running game process
+src.steam=Steam manifest
+src.registry=Registry
+src.scan=Common path scan
+
+card2.title=② Steam launch option -nobattleye
+card2.account=Steam account
+card2.not_detected=Not detected
+card2.launch_option=Launch options
+card2.ok=✔ -nobattleye configured (LaunchOptions = "{v}")
+card2.missing=✖ -nobattleye not configured (LaunchOptions = "{v}")
+card2.none=✖ -nobattleye not configured (can be written in one click)
+card2.configuring=Configuring…
+card2.auto=Auto-configure -nobattleye
+card2.no_change=No change needed
+card2.steam_running_note=Steam is running: it will be closed temporarily for writing, then restarted automatically
+
+card3.title=③ Start / Inject
+block.no_game_dir=Game folder not detected. Click "Select folder…" first.
+block.missing_res=Missing resource files (check resources\\fsl, injector, menu)
+block.steam_error=Steam status error: {err}
+block.steam_opt=Steam launch option lacks -nobattleye. Click "Auto-configure -nobattleye" above first.
+block.running_external=Game is already running (not started by this YimTool session); close the game before using YimTool
+block.injected=Game started, menu injected
+block.game_running=Game started
+inject_block.missing_res=Missing resource files (Xenos64.exe and menu DLL required)
+inject_block.injecting=Injecting, please wait…
+inject_block.running=Start flow in progress, waiting for the game window
+inject_block.cleaning=Cleaning up, please wait…
+inject_block.no_pid=GTA5_Enhanced.exe process not detected
+inject_block.no_window=Game window not detected yet
+inject_block.running_external=Game is running but was not started by this YimTool session; injection is disabled
+inject_block.injected=Menu already injected (YimMenu console window detected); no need to inject again
+cleanup_block.cleaning=Cleaning…
+cleanup_block.busy=Another operation is in progress
+cleanup_block.not_launched=Start the game with this tool first; available after the game exits
+cleanup_block.running=Game is still running; available after the game exits
+cleanup_block.running_external=Game is running but was not started by this YimTool session; cleanup is disabled
+cleanup_block.nothing=Nothing to clean: no WINMM.dll in the game folder and Steam launch option -nobattleye is not set
+btn.start=▶ Start
+btn.inject=Inject Menu
+btn.cleanup=Cleanup & Restore
+btn.cleaning=Cleaning…
+btn.cancel=Cancel
+btn.confirm_run=Confirm & Run
+btn.confirm_clean=Confirm cleanup
+hover.cannot_start=Cannot start: {reason}
+hover.cannot_inject=Cannot inject: {reason}
+hover.cannot_cleanup=Cannot cleanup: {reason}
+warn.cannot_start=⚠ Cannot start: {reason}
+status.injecting=⏳ Calling Xenos64.exe to inject menu DLL…
+status.cleaning=⏳ Cleaning game folder and removing Steam launch option…
+
+card4.title=Run Log
+card4.autosave=Auto-saved to logs\\{date}.log
+card4.empty=No logs yet
+
+modal.steam.title=Configure Steam launch option -nobattleye
+modal.steam.line1=Steam is running. Writing localconfig.vdf directly would be overwritten when Steam exits.
+modal.steam.line2=Let this tool do it automatically: ① close Steam → ② write -nobattleye → ③ restart Steam?
+modal.cleanup.title=Cleanup & Restore
+modal.cleanup.question=Are you sure you want to clean the game folder and remove the launch option?
+modal.cleanup.ops=The following actions will be performed:
+modal.cleanup.op1=① Delete leftover WINMM.dll in the game folder (restore this tool's backup if present)
+modal.cleanup.op2=② Remove Steam launch option -nobattleye (Steam will exit temporarily and restart if running)
+
+# ---- game.rs ----
+game.err.missing_fsl=Missing FSL resource: {p}
+game.err.backup_failed=Failed to back up existing WINMM.dll (file may be in use): {e}
+game.err.copy_failed=Failed to copy WINMM.dll: {e}
+game.err.locked_no_proc=WINMM.dll is in use and cleanup process could not be started
+game.inject.missing_xenos=Missing injector: {p}
+game.inject.missing_menu=Missing menu DLL: {p}
+game.inject.workdir_failed=Failed to create work directory: {e}
+game.inject.profile_failed=Failed to write Xenos injection profile: {e}
+game.inject.admin_hint= (administrator privileges required, please run this tool as administrator)
+game.inject.spawn_failed=Failed to start Xenos64.exe: {e}{hint}
+game.inject.timeout=Xenos64.exe did not exit within 30 seconds and was terminated
+game.inject.log_failed=Xenos log reports injection failure: {line}
+game.inject.ok_verified=Injection succeeded: {name} confirmed loaded in game process (PID {pid})
+game.inject.ok_unverified=Xenos performed injection (exit code {code}), but module load was not confirmed; press INSERT in game to verify
+game.inject.no_signal=No injection success signal received (Xenos exit code {code}, log: {log})
+game.inject.log_none=no new content
+game.inject.log_read=read
+
+# ---- steam.rs ----
+steam.err.no_dir=Steam installation directory not found
+steam.err.no_account=Steam account info not found (loginusers.vdf)
+steam.err.no_localconfig=localconfig.vdf not found: {p}
+steam.err.read_localconfig=Failed to read localconfig.vdf: {e}
+steam.err.no_apps_node=Apps node not found in localconfig.vdf
+steam.err.read_local=Failed to read {p}: {e}
+steam.err.tmp_write=Failed to write temporary file: {e}
+steam.err.write_back=Failed to write back localconfig.vdf: {e}
+steam.err.not_running_no_dir=Steam is not running and Steam installation directory was not found
+steam.err.cannot_start=Unable to start Steam
+steam.err.launch_url=Failed to invoke {url}
+
+# ---- state.rs ----
+step.deploy_fsl=Deploy FSL (WINMM.dll → game folder)
+step.check_steam=Check Steam launch option -nobattleye
+step.launch_game=Launch GTA V Enhanced via Steam
+step.wait_window=Wait for game window
+step.inject_manual=Inject menu DLL (manual)
+step.inject_named=Inject {name}
+step.inject_named_manual=Inject {name} (manual)
+state.cancel.log=Cancelled
+state.cancel.toast=Start flow cancelled
+state.cancel.detail=Cancelled
+state.flow.start===== Start flow started =====
+state.deploy.copying=Copying WINMM.dll…
+state.deploy.already=Identical WINMM.dll already exists in game folder ({size} MB)
+state.deploy.copied_backup=Copied WINMM.dll ({size} MB); existing file backed up as WINMM.dll.yimtool.bak
+state.deploy.copied=Copied WINMM.dll to game folder ({size} MB)
+state.steam.reading=Reading Steam launch options…
+state.steam.ok_account=Steam account {who} has -nobattleye configured
+state.steam.current_lacks=Current launch options are "{v}", missing -nobattleye
+state.steam.not_configured=-nobattleye not configured yet
+state.steam.fail_suffix={reason}. Click "Auto-configure -nobattleye" above before starting
+state.game.already_running_log=Game already running (PID {pid}), skipping launch
+state.game.already_running_detail=Game already running (PID {pid})
+state.game.launching=Launching via Steam…
+state.game.launch_sent_log=Sent steam://rungameid/3240220
+state.game.launch_ok_detail=Launched via Steam (steam://rungameid/3240220)
+state.wait.proc=Waiting for GTA5_Enhanced.exe process…
+state.wait.proc_timeout=Timed out waiting for game process (4 minutes). Check whether Steam launched the game properly.
+state.proc.detected=Detected game process GTA5_Enhanced.exe (PID {pid})
+state.proc.be_warn=⚠ GTA5_Enhanced_BE.exe (BattlEye) is running; -nobattleye may not have taken effect!
+state.wait.window=Process detected, waiting for game window…
+state.err.proc_exited=Game process exited
+state.err.window_timeout=Timed out waiting for game window (180 s). The game is still running; you can click "Inject" later.
+state.window.detected=Detected game window (PID {pid}, {elapsed} s after process start)
+state.flow.done_log===== Start flow finished: wait for the main menu, then click "Inject" =====
+state.flow.done_toast=Game window appeared: click "Inject" once you reach the main menu
+state.cfg.start=Starting to configure Steam launch option -nobattleye…
+state.cfg.already=Already configured -nobattleye, no change needed
+state.cfg.err_no_dir=Steam installation directory not found
+state.cfg.err_no_acc=Steam account info not found
+state.cfg.err_no_lc=Not found: {p}
+state.cfg.shutdown=Steam is running, running steam.exe -shutdown first…
+state.cfg.shutdown_fail=Unable to close Steam automatically. Please exit Steam completely and retry.
+state.cfg.steam_exited=Steam exited
+state.cfg.wrote=Wrote LaunchOptions: {v}
+state.cfg.restarting=Restarting Steam…
+state.cfg.restarted=Steam restarted
+state.cfg.restart_fail=⚠ Failed to restart Steam, please start Steam manually
+state.cfg.ok_written=Wrote -nobattleye; Steam launch option configured
+state.cfg.ok_verified=Verified: -nobattleye already present
+state.cfg.verify_fail=Verification after writing failed (Steam may have overwritten it), please retry
+state.inject.busy=Start flow in progress; wait for the game window before injecting
+state.inject.no_proc=GTA5_Enhanced.exe process not detected
+state.inject.running=Calling Xenos64.exe to inject (PID {pid})…
+state.inject.log=Manual inject: calling Xenos64.exe --run to inject {name} (PID {pid})
+state.clean.err_running=Game is still running. Exit the game before cleaning.
+state.auto_clean.start_log===== Game exited: starting silent cleanup & restore =====
+state.auto_clean.start_toast=Game exited: cleaning up the game folder and Steam launch option in the background…
+state.clean.start===== Cleanup & restore started =====
+state.clean.no_game_dir=Game folder not detected, skipping WINMM.dll cleanup
+state.clean.nothing=No WINMM.dll to clean in the game folder
+state.clean.removed_backup=Removed leftover WINMM.dll from game folder and restored the original backup
+state.clean.removed=Removed leftover WINMM.dll from game folder
+state.clean.watcher=WINMM.dll is in use; started background cleanup process, it will be deleted automatically
+state.clean.fail=Failed to clean WINMM.dll: {e}
+state.clean.steam_none=Steam launch options no longer contain -nobattleye, no change needed
+state.clean.steam_removed=Removed -nobattleye from LaunchOptions (current value: {v})
+state.clean.steam_verify_fail=Verification after removal failed; -nobattleye still present
+state.clean.steam_ok=Removed Steam launch option -nobattleye
+state.clean.steam_nochange=Steam launch option needs no change
+state.clean.steam_fail=Failed to remove Steam launch option: {e}
+state.clean.steam_cannot=Cannot remove Steam launch option: {e}
+state.clean.steam_noacc=Steam account or localconfig.vdf not found
+state.clean.done_log===== Cleanup & restore finished =====
+state.clean.done_nothing=Cleanup finished: nothing to clean
+state.clean.done_ok=Cleanup finished: {items}
+state.clean.done_err=Cleanup incomplete: {items}
+state.exit.winmm_prefix=Exit cleanup: {msg}
+state.exit.no_dir=Game folder not detected; no WINMM.dll cleanup needed
+state.exit.nothing=No WINMM.dll needing cleanup in game folder
+state.exit.removed_backup=Deleted deployed WINMM.dll and restored the original backup
+state.exit.removed=Deleted WINMM.dll from game folder
+state.exit.locked=Game is still running and WINMM.dll is in use: started background cleanup, it will be deleted after the game exits
+state.exit.fail=Failed to clean WINMM.dll: {e}
+state.exit.steam_prefix=Exit cleanup (Steam): {msg}
+state.exit.steam_spawned=Removing Steam launch option -nobattleye silently in the background (Steam will be closed and restarted if running)
+state.exit.steam_spawn_fail=✖ Failed to start background cleanup process; Steam launch option -nobattleye was not removed
+state.exit.steam_none=Steam launch options no longer contain -nobattleye, no change needed
+state.exit.summary={winmm}; Steam: {steam}
+state.exit.skip_running=Game is still running; skipped exit cleanup (WINMM.dll and Steam launch option left unchanged)
+state.sc.none=Launch options no longer contain -nobattleye, no change needed
+state.sc.no_dir=✖ Steam installation directory not found; cannot remove launch option
+state.sc.no_acc=✖ Steam account info not found; cannot remove launch option
+state.sc.no_lc=✖ localconfig.vdf not found; cannot remove launch option
+state.sc.shutdown=Steam is running, running steam.exe -shutdown first…
+state.sc.shutdown_fail=✖ Unable to close Steam automatically; launch option not removed (exit Steam manually and retry)
+state.sc.exited=Steam exited
+state.sc.removed=Removed -nobattleye (current LaunchOptions: {v})
+state.sc.restarting=Restarting Steam…
+state.sc.restarted=Steam restarted
+state.sc.restart_fail=⚠ Failed to restart Steam, please start Steam manually
+state.sc.verify_fail=✖ Verification after removal failed; -nobattleye still present
+state.sc.done=Done
+state.sc.nochange=Launch option needs no change
+state.sc.fail=✖ Failed to remove launch option: {e}

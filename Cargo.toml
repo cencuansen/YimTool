@@ -1,0 +1,21 @@
+[package]
+name = "yimtool"
+version = "0.1.0"
+edition = "2021"
+description = "GTA V Enhanced - YimMenuV2 + FSL quick launcher"
+
+[[bin]]
+name = "YimTool"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
+rfd = { version = "0.15", default-features = false }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+incremental = false
