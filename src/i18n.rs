@@ -183,8 +183,13 @@ pub fn tf(key: &str, args: &[(&str, &str)]) -> String {
         .iter()
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect();
-    let s = apply_args(lookup(key), &owned);
-    register(&s, key, &owned);
+    tv(key, &owned)
+}
+
+/// 与 `tf` 相同，但参数已是拥有所有权的字符串（供日志等需要保存参数的结构复用）
+pub fn tv(key: &str, args: &[(String, String)]) -> String {
+    let s = apply_args(lookup(key), args);
+    register(&s, key, args);
     s
 }
 
@@ -214,7 +219,7 @@ pub fn retranslate(text: &str) -> String {
         }
     }
     // 3) 常见前后缀包装（如 "✖ {msg}"）
-    for pre in ["✖ ", "⚠ ", "⏳ "] {
+    for pre in ["✖ ", "⚠ ", "⏳ ", "✔ ", "→ ", "– "] {
         if let Some(rest) = text.strip_prefix(pre) {
             let r = retranslate(rest);
             if r != rest {

@@ -120,7 +120,7 @@ impl YimApp {
             defender_checked: None,
         };
         app.apply_asset_overrides();
-        state::log(&app.shared, t("app.startup_log"));
+        state::logk(&app.shared, "app.startup_log");
         app.refresh_detection();
         app
     }
@@ -454,13 +454,10 @@ impl YimApp {
         }
         ctx.send_viewport_cmd(egui::ViewportCommand::Title(t("window.title")));
         if let Ok(mut g) = self.shared.lock() {
-            // 已显示的步骤名称/详情、日志、toast 统一按新语言重新生成（含已完成的步骤与历史日志）
+            // 步骤名与日志都保存了 i18n key，渲染时按当前语言生成；这里只处理
+            // 仍在缓存里的「纯文本」内容（步骤详情、toast）
             for s in g.steps.iter_mut() {
-                s.name = i18n::retranslate(&s.name);
                 s.detail = i18n::retranslate(&s.detail);
-            }
-            for l in g.logs.iter_mut() {
-                *l = i18n::retranslate(l);
             }
             if let Some(t) = &mut g.toast {
                 t.text = i18n::retranslate(&t.text);
@@ -583,48 +580,101 @@ impl eframe::App for YimApp {
 
                             // Defender 排除项：把游戏目录加入「病毒和威胁防护 → 排除项」，避免部署 WINMM.dll 被拦截
                             if snap.game_dir.is_some() {
+                                // 行内所有控件统一高度，避免文字与按钮垂直方向不齐
+                                const DEF_ROW_H: f32 = 26.0;
+                                let text_w = |ui: &egui::Ui, s: &str, size: f32| -> f32 {
+                                    ui.fonts(|f| {
+                                        f.layout_no_wrap(
+                                            s.to_owned(),
+                                            egui::FontId::proportional(size),
+                                            C_TEXT,
+                                        )
+                                        .size()
+                                        .x
+                                    }) + 4.0
+                                };
                                 ui.horizontal(|ui| {
                                     ui.add_sized(
-                                        [80.0, 20.0],
+                                        [80.0, DEF_ROW_H],
                                         egui::Label::new(
                                             RichText::new(t("card1.defender")).color(C_DIM).size(13.0),
                                         ),
                                     );
-                                    if snap.defender_busy {
-                                        ui.label(
-                                            RichText::new(t("card1.defender_checking"))
-                                                .color(C_RUN)
-                                                .size(12.5),
-                                        );
-                                    } else if snap.defender_excluded == Some(true) {
-                                        ui.label(
-                                            RichText::new(t("card1.defender_added"))
-                                                .color(C_OK)
-                                                .size(12.5),
+                                    let already = snap.defender_excluded == Some(true) && !snap.defender_busy;
+                                    if already {
+                                        let s = t("card1.defender_added");
+                                        let w = text_w(ui, &s, 13.0);
+                                        ui.add_sized(
+                                            [w, DEF_ROW_H],
+                                            egui::Label::new(RichText::new(s).color(C_OK).size(13.0)),
                                         );
                                     } else {
-                                        if hand(ui.add(egui::Button::new(
-                                            RichText::new(t("card1.defender_add")).size(12.0),
-                                        )))
-                                        .clicked()
-                                        {
+                                        // 「将游戏目录 [添加] 到白名单」
+                                        let pre = t("card1.defender_pre");
+                                        let w = text_w(ui, &pre, 13.0);
+                                        ui.add_sized(
+                                            [w, DEF_ROW_H],
+                                            egui::Label::new(
+                                                RichText::new(pre).color(C_DIM).size(13.0),
+                                            ),
+                                        );
+                                        let add_btn = egui::Button::new(
+                                            RichText::new(t("card1.defender_add"))
+                                                .size(12.5)
+                                                .color(C_WARN),
+                                        )
+                                        .min_size(egui::vec2(52.0, DEF_ROW_H));
+                                        let add_resp = ui.add_enabled(!snap.defender_busy, add_btn);
+                                        if snap.defender_busy {
+                                            let _ = add_resp
+                                                .on_disabled_hover_text(t("card1.defender_checking"));
+                                        } else if hand(add_resp).clicked() {
                                             self.confirm_defender = true;
                                         }
-                                        if !snap.defender_note.is_empty() {
-                                            let short: String = snap.defender_note.chars().take(46).collect();
-                                            let tip = t("card1.defender_note_tip");
-                                            ui.label(
-                                                RichText::new(format!("⚠ {short}"))
-                                                    .color(C_WARN)
-                                                    .size(11.5),
-                                            )
-                                            .on_hover_text(format!(
-                                                "{}\n{}",
-                                                tip, snap.defender_note
-                                            ));
+                                        let post = t("card1.defender_post");
+                                        let w = text_w(ui, &post, 13.0);
+                                        ui.add_sized(
+                                            [w, DEF_ROW_H],
+                                            egui::Label::new(
+                                                RichText::new(post).color(C_DIM).size(13.0),
+                                            ),
+                                        );
+                                        if snap.defender_busy {
+                                            let s = t("card1.defender_checking");
+                                            let w = text_w(ui, &s, 12.5);
+                                            ui.add_sized(
+                                                [w, DEF_ROW_H],
+                                                egui::Label::new(
+                                                    RichText::new(s).color(C_RUN).size(12.5),
+                                                ),
+                                            );
                                         }
                                     }
+                                    // 「重新检查」始终可用：既可以在本程序添加后刷新，也可以在
+                                    // Windows 安全中心里手动添加后回到这里刷新状态
+                                    let recheck = egui::Button::new(
+                                        RichText::new(t("card1.defender_recheck")).size(12.5),
+                                    )
+                                    .min_size(egui::vec2(78.0, DEF_ROW_H));
+                                    if hand(ui.add(recheck)).clicked() {
+                                        self.start_defender_check();
+                                    }
                                 });
+                                // 读取失败时的原因单独占一行，避免挤在同一行导致错位
+                                if !snap.defender_note.is_empty() {
+                                    let short: String =
+                                        snap.defender_note.chars().take(46).collect();
+                                    let tip = t("card1.defender_note_tip");
+                                    ui.horizontal(|ui| {
+                                        ui.add_space(80.0);
+                                        ui.label(
+                                            RichText::new(format!("⚠ {short}"))
+                                                .color(C_WARN)
+                                                .size(11.5),
+                                        )
+                                        .on_hover_text(format!("{}\n{}", tip, snap.defender_note));
+                                    });
+                                }
                             }
 
                             // 资源文件：FSL / 注入器 / 菜单（输入框显示绝对路径）
@@ -761,13 +811,13 @@ impl eframe::App for YimApp {
                                         } else if let Some(v) = &st.launch_value {
                                             ui.label(
                                                 RichText::new(tf("card2.missing", &[("v", v)]))
-                                                    .color(C_ERR)
+                                                    .color(C_WARN)
                                                     .size(13.0),
                                             );
                                         } else {
                                             ui.label(
                                                 RichText::new(t("card2.none"))
-                                                    .color(C_ERR)
+                                                    .color(C_WARN)
                                                     .size(13.0),
                                             );
                                         }
@@ -829,6 +879,15 @@ impl eframe::App for YimApp {
                                 t("block.game_running")
                             } else if snap.game_dir.is_none() {
                                 t("block.no_game_dir")
+                            } else if snap.defender_busy {
+                                t("block.defender_checking")
+                            } else if snap.defender_excluded != Some(true) {
+                                // 强制要求：游戏目录必须先加入安全中心白名单，避免 WINMM.dll 被拦截
+                                if snap.defender_note.is_empty() {
+                                    t("block.defender")
+                                } else {
+                                    tf("block.defender_error", &[("e", &snap.defender_note)])
+                                }
                             } else if snap.res.winmm.is_none()
                                 || snap.res.xenos.is_none()
                                 || snap.res.menu.is_none()
@@ -976,6 +1035,15 @@ impl eframe::App for YimApp {
                                 }
                             });
 
+                            // WINMM.dll 在部署后被删除/替换（常见于杀软隔离）：持续提示，避免带着无效 FSL 进游戏
+                            if let Some(loss) = snap.fsl_lost {
+                                let msg = match loss {
+                                    state::FslLoss::Missing => t("warn.fsl_missing"),
+                                    state::FslLoss::Changed => t("warn.fsl_changed"),
+                                };
+                                ui.label(RichText::new(msg).color(C_ERR).size(12.5));
+                            }
+
                             // 分步状态提示：游戏已启动 → 游戏已启动，菜单已注入；未启动时才显示无法启动的原因
                             if !running && snap.injecting == false {
                                 if injected {
@@ -1026,7 +1094,7 @@ impl eframe::App for YimApp {
                                     };
                                     ui.label(RichText::new(icon).color(color).size(14.0));
                                     ui.label(
-                                        RichText::new(format!("{}. {}", i + 1, s.name)).color(
+                                        RichText::new(format!("{}. {}", i + 1, s.title())).color(
                                             match s.status {
                                                 StepStatus::Pending => C_DIM,
                                                 StepStatus::Ok => C_OK,
@@ -1091,7 +1159,7 @@ impl eframe::App for YimApp {
                                     }
                                     for l in &snap.logs {
                                         ui.label(
-                                            RichText::new(l)
+                                            RichText::new(l.render())
                                                 .monospace()
                                                 .size(12.0)
                                                 .color(Color32::from_rgb(190, 198, 214)),

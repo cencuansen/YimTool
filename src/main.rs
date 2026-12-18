@@ -271,13 +271,13 @@ fn run_auto(do_inject: bool) -> String {
             "step{}: {:?} | {} | {}\n",
             i + 1,
             s.status,
-            s.name,
+            s.title(),
             s.detail
         ));
     }
     r.push_str("--- logs ---\n");
     for l in &snap.logs {
-        r.push_str(l);
+        r.push_str(&l.render());
         r.push('\n');
     }
     r.push_str("--- exit cleanup skipped (manual Cleanup & Restore only) ---\n");

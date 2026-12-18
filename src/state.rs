@@ -10,7 +10,7 @@ use std::thread::sleep;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::game::{self, Assets, CleanupResult};
-use crate::i18n::{t, tf};
+use crate::i18n::{self, t, tf};
 use crate::steam::{self, SteamInfo};
 use crate::win;
 
@@ -26,17 +26,39 @@ pub enum StepStatus {
 
 #[derive(Clone)]
 pub struct Step {
-    pub name: String,
+    /// i18n key（如 "step.deploy_fsl"）：界面每次渲染时按当前语言生成标题，
+    /// 这样切换语言后已显示的步骤名也会立刻跟着变
+    pub key: String,
+    /// `{name}` 占位符参数（注入步骤的菜单名）
+    pub arg: Option<String>,
     pub status: StepStatus,
     pub detail: String,
 }
 
 impl Step {
-    pub fn pending(name: impl Into<String>) -> Self {
+    pub fn pending(key: impl Into<String>) -> Self {
         Step {
-            name: name.into(),
+            key: key.into(),
+            arg: None,
             status: StepStatus::Pending,
             detail: String::new(),
+        }
+    }
+
+    pub fn pending_arg(key: impl Into<String>, arg: impl Into<String>) -> Self {
+        Step {
+            key: key.into(),
+            arg: Some(arg.into()),
+            status: StepStatus::Pending,
+            detail: String::new(),
+        }
+    }
+
+    /// 按当前界面语言生成步骤标题
+    pub fn title(&self) -> String {
+        match &self.arg {
+            Some(a) => tf(&self.key, &[("name", a)]),
+            None => t(&self.key),
         }
     }
 }
@@ -54,6 +76,39 @@ pub enum ToastKind {
     Ok,
     Err,
     Info,
+}
+
+/// 部署到游戏目录的 WINMM.dll 异常：消失（被杀软隔离/删除）或被替换
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum FslLoss {
+    Missing,
+    Changed,
+}
+
+/// 界面日志行：优先保存 i18n key + 参数，渲染时按当前语言生成，
+/// 这样切换语言后历史日志也能跟着变成新语言；没有 key 的动态文本走 retranslate 兜底。
+#[derive(Clone)]
+pub struct LogLine {
+    /// "[HH:MM:SS] " 时间戳前缀
+    pub prefix: String,
+    key: Option<String>,
+    args: Vec<(String, String)>,
+    text: String,
+}
+
+impl LogLine {
+    pub fn render(&self) -> String {
+        let body = match &self.key {
+            Some(k) => i18n::tv(k, &self.args),
+            None => i18n::retranslate(&self.text),
+        };
+        format!("{}{}", self.prefix, body)
+    }
+
+    /// 纯文本（落盘、调试用）
+    pub fn text(&self) -> &str {
+        &self.text
+    }
 }
 
 #[derive(Clone)]
@@ -90,7 +145,7 @@ pub struct Shared {
     pub res: ResStatus,
     pub phase: Phase,
     pub steps: Vec<Step>,
-    pub logs: Vec<String>,
+    pub logs: Vec<LogLine>,
     pub toast: Option<Toast>,
     pub deployed: bool,
     pub steam_busy: bool,
@@ -114,6 +169,8 @@ pub struct Shared {
     pub defender_busy: bool,
     /// Defender 检查/写入失败时的错误说明（空 = 无错误）
     pub defender_note: String,
+    /// 部署后的 WINMM.dll 是否已异常丢失/被替换（None = 正常）
+    pub fsl_lost: Option<FslLoss>,
     /// 日志落盘目录（<exe 目录>\logs），为空则不写文件
     pub log_dir: PathBuf,
     pub cancel: Arc<AtomicBool>,
@@ -121,11 +178,11 @@ pub struct Shared {
 
 pub fn default_steps() -> Vec<Step> {
     vec![
-        Step::pending(t("step.deploy_fsl")),
-        Step::pending(t("step.check_steam")),
-        Step::pending(t("step.launch_game")),
-        Step::pending(t("step.wait_window")),
-        Step::pending(t("step.inject_manual")),
+        Step::pending("step.deploy_fsl"),
+        Step::pending("step.check_steam"),
+        Step::pending("step.launch_game"),
+        Step::pending("step.wait_window"),
+        Step::pending("step.inject_manual"),
     ]
 }
 
@@ -153,6 +210,7 @@ pub fn new_shared() -> Shared {
         defender_excluded: None,
         defender_busy: false,
         defender_note: String::new(),
+        fsl_lost: None,
         log_dir: PathBuf::new(),
         cancel: Arc::new(AtomicBool::new(false)),
     }
@@ -217,10 +275,52 @@ pub fn append_log_line(log_dir: &Path, line: &str) {
 
 /// 当前时间（本地时区不依赖外部库，仅用 UTC+8）；同时写入界面日志与落盘日志文件
 pub fn log(sh: &Arc<Mutex<Shared>>, msg: impl AsRef<str>) {
-    let msg = msg.as_ref();
+    push_log(
+        sh,
+        LogLine {
+            prefix: String::new(),
+            key: None,
+            args: Vec::new(),
+            text: msg.as_ref().to_string(),
+        },
+    );
+}
+
+/// 写入一条可随界面语言重译的日志（key 形式）
+pub fn logk(sh: &Arc<Mutex<Shared>>, key: &str) {
+    push_log(
+        sh,
+        LogLine {
+            prefix: String::new(),
+            key: Some(key.to_string()),
+            args: Vec::new(),
+            text: t(key),
+        },
+    );
+}
+
+/// 写入一条可随界面语言重译的日志（key + 参数形式）
+pub fn logkf(sh: &Arc<Mutex<Shared>>, key: &str, args: &[(&str, &str)]) {
+    let owned: Vec<(String, String)> = args
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+    push_log(
+        sh,
+        LogLine {
+            prefix: String::new(),
+            key: Some(key.to_string()),
+            args: owned,
+            text: tf(key, args),
+        },
+    );
+}
+
+fn push_log(sh: &Arc<Mutex<Shared>>, mut line: LogLine) {
     let (hms, date) = (now_hms(), now_date());
-    let line = format!("[{hms}] {msg}");
-    let file_line = format!("[{date} {hms}] {msg}");
+    line.prefix = format!("[{hms}] ");
+    let body = line.text().to_string();
+    let file_line = format!("[{date} {hms}] {body}");
     let log_dir = match sh.lock() {
         Ok(mut g) => {
             g.logs.push(line);
@@ -272,7 +372,7 @@ fn fail(sh: &Arc<Mutex<Shared>>, idx: usize, msg: impl Into<String>) {
 }
 
 fn cancel_flow(sh: &Arc<Mutex<Shared>>) {
-    log(sh, t("state.cancel.log"));
+    logk(sh, "state.cancel.log");
     set_toast(sh, ToastKind::Info, t("state.cancel.toast"));
     if let Ok(mut g) = sh.lock() {
         g.phase = Phase::Idle;
@@ -290,6 +390,82 @@ pub fn mb(size: u64) -> f64 {
     size as f64 / (1024.0 * 1024.0)
 }
 
+/// 检查游戏目录里的 WINMM.dll 状态：缺失 / 大小与资源不一致 / 正常
+fn check_fsl(game_dir: &Path, res: &Path) -> Option<FslLoss> {
+    let dst = game_dir.join("WINMM.dll");
+    match fs::metadata(&dst) {
+        Ok(m) => {
+            let want = fs::metadata(res).map(|x| x.len()).unwrap_or(0);
+            if want > 0 && m.len() != want {
+                Some(FslLoss::Changed)
+            } else {
+                None
+            }
+        }
+        Err(_) => Some(FslLoss::Missing),
+    }
+}
+
+/// 启动流程启动后台看护：定时确认游戏目录里的 WINMM.dll 仍然存在且大小正确。
+/// 杀软隔离/删除该文件后立即写日志、弹提示并把 `fsl_lost` 置位，启动流程在下个检查点会中止。
+pub fn spawn_fsl_watchdog(sh: Arc<Mutex<Shared>>, game_dir: PathBuf, res: PathBuf) {
+    std::thread::spawn(move || {
+        // 复制刚结束时文件可能还在写，先等一小段时间
+        sleep(Duration::from_millis(1500));
+        loop {
+            let (phase, pid, cleaning, lost, injected) = match sh.lock() {
+                Ok(g) => (g.phase, g.game_pid, g.cleaning, g.fsl_lost, g.menu_console),
+                Err(_) => return,
+            };
+            // 用户主动清理后不再看护；已报过异常也停止
+            if cleaning || lost.is_some() {
+                return;
+            }
+            // 菜单注入完成（WINMM.dll 已随游戏加载进进程）后即可停止看护
+            if injected {
+                return;
+            }
+            // 流程结束且游戏已不在运行：无需继续看护
+            if phase != Phase::Running && pid.is_none() {
+                return;
+            }
+            if let Some(loss) = check_fsl(&game_dir, &res) {
+                let p = game_dir.display().to_string();
+                let msg = match loss {
+                    FslLoss::Missing => tf("fsl.lost_missing", &[("p", &p)]),
+                    FslLoss::Changed => tf("fsl.lost_changed", &[("p", &p)]),
+                };
+                if let Ok(mut g) = sh.lock() {
+                    g.fsl_lost = Some(loss);
+                }
+                log(&sh, format!("✖ {msg}"));
+                set_toast(&sh, ToastKind::Err, msg);
+                return;
+            }
+            sleep(Duration::from_secs(1));
+        }
+    });
+}
+
+/// 若已检测到 WINMM.dll 丢失/被替换，则把部署步骤标记失败并结束流程
+fn fsl_lost_fail(sh: &Arc<Mutex<Shared>>) -> bool {
+    let lost = match sh.lock() {
+        Ok(g) => g.fsl_lost,
+        Err(_) => None,
+    };
+    match lost {
+        Some(loss) => {
+            let msg = match loss {
+                FslLoss::Missing => t("state.err.fsl_missing"),
+                FslLoss::Changed => t("state.err.fsl_changed"),
+            };
+            fail(sh, 0, msg);
+            true
+        }
+        None => false,
+    }
+}
+
 // ---------------------------------------------------------------------------
 // 启动流程：部署 FSL → 检查 Steam 参数 → 启动游戏 → 等待游戏窗口出现
 // （注入由用户通过「注入」按钮手动触发）
@@ -303,14 +479,15 @@ pub fn run_launch_flow(sh: Arc<Mutex<Shared>>, assets: Assets) {
         g.phase = Phase::Running;
         g.logs.clear();
         g.steps = vec![
-            Step::pending(t("step.deploy_fsl")),
-            Step::pending(t("step.check_steam")),
-            Step::pending(t("step.launch_game")),
-            Step::pending(t("step.wait_window")),
-            Step::pending(tf("step.inject_named_manual", &[("name", &assets.menu_name)])),
+            Step::pending("step.deploy_fsl"),
+            Step::pending("step.check_steam"),
+            Step::pending("step.launch_game"),
+            Step::pending("step.wait_window"),
+            Step::pending_arg("step.inject_named_manual", assets.menu_name.clone()),
         ];
+        g.fsl_lost = None;
     }
-    log(&sh, t("state.flow.start"));
+    logk(&sh, "state.flow.start");
 
     // ---- 0. 部署 FSL ----
     let game_dir = {
@@ -329,6 +506,18 @@ pub fn run_launch_flow(sh: Arc<Mutex<Shared>>, assets: Assets) {
             tf("game.err.missing_fsl", &[("p", &assets.winmm.display().to_string())]),
         );
         return;
+    }
+    // 强制要求：游戏目录必须已在安全中心白名单中，否则不复制、不启动（避免 WINMM.dll 被拦截/隔离）
+    match crate::defender::is_excluded(&game_dir) {
+        Ok(true) => {}
+        Ok(false) => {
+            fail(&sh, 0, t("state.err.not_whitelisted"));
+            return;
+        }
+        Err(e) => {
+            fail(&sh, 0, tf("state.err.whitelist_check", &[("e", &e)]));
+            return;
+        }
     }
     set_step(&sh, 0, StepStatus::Running, t("state.deploy.copying"));
     match game::deploy_fsl(&assets.winmm, &game_dir) {
@@ -351,6 +540,11 @@ pub fn run_launch_flow(sh: Arc<Mutex<Shared>>, assets: Assets) {
             fail(&sh, 0, e);
             return;
         }
+    }
+    // 复制完成后启动看护：定时确认 WINMM.dll 仍在游戏目录（被杀软隔离/删除立即提示并中止启动）
+    spawn_fsl_watchdog(sh.clone(), game_dir.clone(), assets.winmm.clone());
+    if fsl_lost_fail(&sh) {
+        return;
     }
     if cancel.load(Ordering::Relaxed) {
         cancel_flow(&sh);
@@ -383,6 +577,9 @@ pub fn run_launch_flow(sh: Arc<Mutex<Shared>>, assets: Assets) {
         fail(&sh, 1, tf("state.steam.fail_suffix", &[("reason", &reason)]));
         return;
     }
+    if fsl_lost_fail(&sh) {
+        return;
+    }
     if cancel.load(Ordering::Relaxed) {
         cancel_flow(&sh);
         return;
@@ -392,7 +589,7 @@ pub fn run_launch_flow(sh: Arc<Mutex<Shared>>, assets: Assets) {
     let existing_pid = win::find_process(game::GAME_PROC);
     if let Some(pid) = existing_pid {
         let pids = pid.to_string();
-        log(&sh, tf("state.game.already_running_log", &[("pid", &pids)]));
+        logkf(&sh, "state.game.already_running_log", &[("pid", &pids)]);
         set_step(
             &sh,
             2,
@@ -403,7 +600,7 @@ pub fn run_launch_flow(sh: Arc<Mutex<Shared>>, assets: Assets) {
         set_step(&sh, 2, StepStatus::Running, t("state.game.launching"));
         match steam::launch_game(st.dir.as_deref()) {
             Ok(()) => {
-                log(&sh, t("state.game.launch_sent_log"));
+                logk(&sh, "state.game.launch_sent_log");
                 set_step(&sh, 2, StepStatus::Ok, t("state.game.launch_ok_detail"));
             }
             Err(e) => {
@@ -411,6 +608,9 @@ pub fn run_launch_flow(sh: Arc<Mutex<Shared>>, assets: Assets) {
                 return;
             }
         }
+    }
+    if fsl_lost_fail(&sh) {
+        return;
     }
     if cancel.load(Ordering::Relaxed) {
         cancel_flow(&sh);
@@ -422,6 +622,9 @@ pub fn run_launch_flow(sh: Arc<Mutex<Shared>>, assets: Assets) {
     let wait_start = Instant::now();
     let mut pid = existing_pid;
     while pid.is_none() {
+        if fsl_lost_fail(&sh) {
+            return;
+        }
         if cancel.load(Ordering::Relaxed) {
             cancel_flow(&sh);
             return;
@@ -443,15 +646,18 @@ pub fn run_launch_flow(sh: Arc<Mutex<Shared>>, assets: Assets) {
         g.launched_by_tool = true;
         g.game_exited = false;
     }
-    log(&sh, tf("state.proc.detected", &[("pid", &pid.to_string())]));
+    logkf(&sh, "state.proc.detected", &[("pid", &pid.to_string())]);
     if win::find_process(game::BE_PROC).is_some() {
-        log(&sh, t("state.proc.be_warn"));
+        logk(&sh, "state.proc.be_warn");
     }
 
     // ---- 3b. 等待游戏窗口出现（出现后流程结束，注入由用户手动触发） ----
     set_step(&sh, 3, StepStatus::Running, t("state.wait.window"));
     let win_start = Instant::now();
     loop {
+        if fsl_lost_fail(&sh) {
+            return;
+        }
         if cancel.load(Ordering::Relaxed) {
             cancel_flow(&sh);
             return;
@@ -479,7 +685,7 @@ pub fn run_launch_flow(sh: Arc<Mutex<Shared>>, assets: Assets) {
     );
     log(&sh, &detail);
     set_step(&sh, 3, StepStatus::Ok, detail);
-    log(&sh, t("state.flow.done_log"));
+    logk(&sh, "state.flow.done_log");
     set_toast(&sh, ToastKind::Ok, t("state.flow.done_toast"));
     if let Ok(mut g) = sh.lock() {
         g.phase = Phase::Done;
@@ -498,7 +704,7 @@ pub fn run_configure_steam(sh: Arc<Mutex<Shared>>) {
         }
         g.steam_busy = true;
     }
-    log(&sh, t("state.cfg.start"));
+    logk(&sh, "state.cfg.start");
     let result: Result<String, String> = (|| {
         let st = steam::detect();
         if st.nobattleye_ok {
@@ -511,21 +717,21 @@ pub fn run_configure_steam(sh: Arc<Mutex<Shared>>) {
         }
         let was_running = win::find_process("steam.exe").is_some();
         if was_running {
-            log(&sh, t("state.cfg.shutdown"));
+            logk(&sh, "state.cfg.shutdown");
             if !steam::shutdown_steam(&dir) {
                 return Err(t("state.cfg.shutdown_fail"));
             }
-            log(&sh, t("state.cfg.steam_exited"));
+            logk(&sh, "state.cfg.steam_exited");
         }
         let (changed, value) = steam::write_launch_option(&acc.localconfig)?;
         let val_txt = if value.is_empty() { t("common.empty") } else { value.clone() };
-        log(&sh, tf("state.cfg.wrote", &[("v", &val_txt)]));
+        logkf(&sh, "state.cfg.wrote", &[("v", &val_txt)]);
         if was_running {
-            log(&sh, t("state.cfg.restarting"));
+            logk(&sh, "state.cfg.restarting");
             if steam::start_steam(&dir) {
-                log(&sh, t("state.cfg.restarted"));
+                logk(&sh, "state.cfg.restarted");
             } else {
-                log(&sh, t("state.cfg.restart_fail"));
+                logk(&sh, "state.cfg.restart_fail");
             }
         }
         let after = steam::detect();
@@ -585,20 +791,19 @@ pub fn run_inject(sh: Arc<Mutex<Shared>>, assets: Assets) {
             g.steps = default_steps();
         }
         let s = &mut g.steps[4];
-        s.name = tf("step.inject_named", &[("name", &assets.menu_name)]);
+        s.key = "step.inject_named".to_string();
+        s.arg = Some(assets.menu_name.clone());
         s.status = StepStatus::Running;
         s.detail = tf("state.inject.running", &[("pid", &pid.to_string())]);
         pid
     };
-    log(
+    logkf(
         &sh,
-        tf(
-            "state.inject.log",
-            &[
-                ("name", &assets.menu_name),
-                ("pid", &pid.to_string()),
-            ],
-        ),
+        "state.inject.log",
+        &[
+            ("name", &assets.menu_name),
+            ("pid", &pid.to_string()),
+        ],
     );
     let outcome = game::inject(&assets, pid);
     if outcome.ok {
@@ -642,7 +847,7 @@ pub fn run_cleanup_restore(sh: Arc<Mutex<Shared>>, assets: Assets, exe: PathBuf)
         }
         g.cleaning = true;
     }
-    log(&sh, t("state.clean.start"));
+    logk(&sh, "state.clean.start");
     let mut ok_msgs: Vec<String> = Vec::new();
     let mut err_msgs: Vec<String> = Vec::new();
 
@@ -652,9 +857,9 @@ pub fn run_cleanup_restore(sh: Arc<Mutex<Shared>>, assets: Assets, exe: PathBuf)
         Err(_) => None,
     };
     match game_dir {
-        None => log(&sh, t("state.clean.no_game_dir")),
+        None => logk(&sh, "state.clean.no_game_dir"),
         Some(dir) => match game::cleanup_winmm(&dir, &assets.winmm, true, &exe) {
-            CleanupResult::Nothing => log(&sh, t("state.clean.nothing")),
+            CleanupResult::Nothing => logk(&sh, "state.clean.nothing"),
             CleanupResult::Removed { restored_backup } => {
                 let msg = if restored_backup {
                     t("state.clean.removed_backup")
@@ -683,7 +888,7 @@ pub fn run_cleanup_restore(sh: Arc<Mutex<Shared>>, assets: Assets, exe: PathBuf)
     // 2) Steam 启动参数 -nobattleye
     let st = steam::detect();
     if !st.nobattleye_ok {
-        log(&sh, t("state.clean.steam_none"));
+        logk(&sh, "state.clean.steam_none");
     } else {
         match (&st.dir, &st.account) {
             (Some(dir), Some(acc)) if acc.localconfig.is_file() => {
@@ -692,9 +897,9 @@ pub fn run_cleanup_restore(sh: Arc<Mutex<Shared>>, assets: Assets, exe: PathBuf)
                 let was_running = win::find_process("steam.exe").is_some();
                 let mut fail_msg: Option<String> = None;
                 if was_running {
-                    log(&sh, t("state.cfg.shutdown"));
+                    logk(&sh, "state.cfg.shutdown");
                     if steam::shutdown_steam(&dir) {
-                        log(&sh, t("state.cfg.steam_exited"));
+                        logk(&sh, "state.cfg.steam_exited");
                     } else {
                         fail_msg = Some(t("state.cfg.shutdown_fail"));
                     }
@@ -703,13 +908,13 @@ pub fn run_cleanup_restore(sh: Arc<Mutex<Shared>>, assets: Assets, exe: PathBuf)
                     match steam::write_remove_launch_option(&lc) {
                         Ok((changed, value)) => {
                             let val_txt = if value.is_empty() { t("common.empty") } else { value.clone() };
-                            log(&sh, tf("state.clean.steam_removed", &[("v", &val_txt)]));
+                            logkf(&sh, "state.clean.steam_removed", &[("v", &val_txt)]);
                             if was_running {
-                                log(&sh, t("state.cfg.restarting"));
+                                logk(&sh, "state.cfg.restarting");
                                 if steam::start_steam(&dir) {
-                                    log(&sh, t("state.cfg.restarted"));
+                                    logk(&sh, "state.cfg.restarted");
                                 } else {
-                                    log(&sh, t("state.cfg.restart_fail"));
+                                    logk(&sh, "state.cfg.restart_fail");
                                 }
                             }
                             let after = steam::detect();
@@ -718,7 +923,7 @@ pub fn run_cleanup_restore(sh: Arc<Mutex<Shared>>, assets: Assets, exe: PathBuf)
                             } else if changed {
                                 ok_msgs.push(t("state.clean.steam_ok"));
                             } else {
-                                log(&sh, t("state.clean.steam_nochange"));
+                                logk(&sh, "state.clean.steam_nochange");
                             }
                         }
                         Err(e) => fail_msg = Some(e),
@@ -748,10 +953,11 @@ pub fn run_cleanup_restore(sh: Arc<Mutex<Shared>>, assets: Assets, exe: PathBuf)
         g.cleaning = false;
         g.launched_by_tool = false;
         g.game_exited = false;
+        g.fsl_lost = None;
     }
     // 清理完成：步骤列表回到初始待执行状态，避免残留上一次的进度信息
     reset_steps(&sh);
-    log(&sh, t("state.clean.done_log"));
+    logk(&sh, "state.clean.done_log");
     let sep = t("common.sep");
     if err_msgs.is_empty() {
         let msg = if ok_msgs.is_empty() {
