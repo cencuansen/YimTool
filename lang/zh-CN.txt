@@ -38,6 +38,11 @@ card1.game_proc=游戏进程
 card1.proc_running=● 运行中 · PID {pid}
 card1.proc_stopped=● 未运行
 card1.be_running=⚠ BattlEye 进程运行中
+card1.defender=Defender
+card1.defender_add=添加到排除项
+card1.defender_added=游戏目录已在 Defender 排除项中
+card1.defender_checking=检查排除项中…
+card1.defender_note_tip=无法调用 PowerShell / Defender 命令；可在「Windows 安全中心 → 病毒和威胁防护 → 管理设置 → 排除项」手动添加
 
 src.manual=手动指定
 src.process=运行中的游戏进程
@@ -86,6 +91,7 @@ btn.cleaning=正在清理…
 btn.cancel=取消
 btn.confirm_run=确认并执行
 btn.confirm_clean=确认清理
+btn.confirm_defender=添加排除项
 hover.cannot_start=无法启动：{reason}
 hover.cannot_inject=无法注入：{reason}
 hover.cannot_cleanup=无法清理：{reason}
@@ -105,6 +111,11 @@ modal.cleanup.question=是否确认清理游戏目录并移除启动参数？
 modal.cleanup.ops=将执行以下操作：
 modal.cleanup.op1=① 删除游戏目录残留的 WINMM.dll（若有本工具创建的备份则自动恢复）
 modal.cleanup.op2=② 移除 Steam 启动参数 -nobattleye（Steam 运行时将临时退出并自动重启）
+modal.defender.title=添加 Defender 排除项
+modal.defender.question=是否把游戏目录加入 Windows Defender 排除项？
+modal.defender.path=目录：{p}
+modal.defender.op1=① 该目录将不再被 Windows Defender 扫描（含实时防护）。
+modal.defender.op2=② 用于部署 WINMM.dll 被拦截或文件被隔离的情况；之后可在 Windows 安全中心自行移除。
 
 # ---- game.rs ----
 game.err.missing_fsl=缺少 FSL 资源：{p}
@@ -124,6 +135,10 @@ game.inject.ok_unverified=Xenos 已执行注入（退出码 {code}），但未�
 game.inject.no_signal=未收到注入成功信号（Xenos 退出码 {code}，日志：{log}）
 game.inject.log_none=无新增内容
 game.inject.log_read=已读取
+
+# ---- defender.rs / app.rs（Defender 排除项） ----
+defender.added=已把游戏目录添加到 Defender 排除项：{p}
+defender.failed=添加 Defender 排除项失败：{e}
 
 # ---- steam.rs ----
 steam.err.no_dir=未找到 Steam 安装目录

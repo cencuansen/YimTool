@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 
 mod app;
+mod defender;
 mod game;
 mod i18n;
 mod state;

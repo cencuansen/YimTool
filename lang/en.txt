@@ -39,6 +39,11 @@ card1.game_proc=Game process
 card1.proc_running=● Running · PID {pid}
 card1.proc_stopped=● Not running
 card1.be_running=⚠ BattlEye process is running
+card1.defender=Defender
+card1.defender_add=Add to Defender exclusions
+card1.defender_added=Game folder is excluded from Defender scanning
+card1.defender_checking=Checking exclusions…
+card1.defender_note_tip=Cannot run PowerShell / Defender command; add the exclusion manually in Windows Security → Virus & threat protection → Manage settings → Exclusions
 
 src.manual=Manual
 src.process=Running game process
@@ -87,6 +92,7 @@ btn.cleaning=Cleaning…
 btn.cancel=Cancel
 btn.confirm_run=Confirm & Run
 btn.confirm_clean=Confirm cleanup
+btn.confirm_defender=Add exclusion
 hover.cannot_start=Cannot start: {reason}
 hover.cannot_inject=Cannot inject: {reason}
 hover.cannot_cleanup=Cannot cleanup: {reason}
@@ -106,6 +112,11 @@ modal.cleanup.question=Are you sure you want to clean the game folder and remove
 modal.cleanup.ops=The following actions will be performed:
 modal.cleanup.op1=① Delete leftover WINMM.dll in the game folder (restore this tool's backup if present)
 modal.cleanup.op2=② Remove Steam launch option -nobattleye (Steam will exit temporarily and restart if running)
+modal.defender.title=Add Defender exclusion
+modal.defender.question=Add the game folder to Windows Defender exclusions?
+modal.defender.path=Folder: {p}
+modal.defender.op1=① This folder will no longer be scanned by Windows Defender (real-time protection included).
+modal.defender.op2=② Useful when deploying WINMM.dll is blocked or the file gets quarantined; you can remove it later in Windows Security.
 
 # ---- game.rs ----
 game.err.missing_fsl=Missing FSL resource: {p}
@@ -125,6 +136,10 @@ game.inject.ok_unverified=Xenos performed injection (exit code {code}), but modu
 game.inject.no_signal=No injection success signal received (Xenos exit code {code}, log: {log})
 game.inject.log_none=no new content
 game.inject.log_read=read
+
+# ---- defender.rs / app.rs (Defender exclusions) ----
+defender.added=Added game folder to Defender exclusions: {p}
+defender.failed=Failed to add Defender exclusion: {e}
 
 # ---- steam.rs ----
 steam.err.no_dir=Steam installation directory not found

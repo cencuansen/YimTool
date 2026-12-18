@@ -203,6 +203,24 @@ pub struct DeployInfo {
     pub size: u64,
 }
 
+/// 复制文件，失败时短暂重试（杀软扫描/占用释放后通常即可成功）。
+/// 返回最后一次的错误说明。
+fn copy_with_retry(src: &Path, dst: &Path) -> Result<(), String> {
+    let mut last = String::new();
+    for i in 0..3 {
+        match fs::copy(src, dst) {
+            Ok(_) => return Ok(()),
+            Err(e) => {
+                last = e.to_string();
+                if i < 2 {
+                    std::thread::sleep(std::time::Duration::from_millis(600));
+                }
+            }
+        }
+    }
+    Err(tf("game.err.copy_failed", &[("e", &last)]))
+}
+
 /// 把 FSL 的 WINMM.dll 部署进游戏目录；若目标已存在且内容不同，先备份为 WINMM.dll.yimtool.bak
 pub fn deploy_fsl(src: &Path, game_dir: &Path) -> Result<DeployInfo, String> {
     if !src.is_file() {
@@ -225,14 +243,14 @@ pub fn deploy_fsl(src: &Path, game_dir: &Path) -> Result<DeployInfo, String> {
         fs::rename(&dst, &bak).map_err(|e| {
             tf("game.err.backup_failed", &[("e", &e.to_string())])
         })?;
-        fs::copy(src, &dst).map_err(|e| tf("game.err.copy_failed", &[("e", &e.to_string())]))?;
+        copy_with_retry(src, &dst)?;
         return Ok(DeployInfo {
             already: false,
             backup: true,
             size,
         });
     }
-    fs::copy(src, &dst).map_err(|e| tf("game.err.copy_failed", &[("e", &e.to_string())]))?;
+    copy_with_retry(src, &dst)?;
     Ok(DeployInfo {
         already: false,
         backup: false,

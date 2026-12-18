@@ -108,6 +108,12 @@ pub struct Shared {
     pub menu_console: bool,
     /// 是否检测到游戏可见窗口（「注入菜单」按钮的启用条件）
     pub game_window: bool,
+    /// Defender 排除项检查结果（None = 未检查 / 读取失败）；Some(true) = 游戏目录已在排除项中
+    pub defender_excluded: Option<bool>,
+    /// 正在检查或写入 Defender 排除项
+    pub defender_busy: bool,
+    /// Defender 检查/写入失败时的错误说明（空 = 无错误）
+    pub defender_note: String,
     /// 日志落盘目录（<exe 目录>\logs），为空则不写文件
     pub log_dir: PathBuf,
     pub cancel: Arc<AtomicBool>,
@@ -144,6 +150,9 @@ pub fn new_shared() -> Shared {
         winmm_present: false,
         menu_console: false,
         game_window: false,
+        defender_excluded: None,
+        defender_busy: false,
+        defender_note: String::new(),
         log_dir: PathBuf::new(),
         cancel: Arc::new(AtomicBool::new(false)),
     }

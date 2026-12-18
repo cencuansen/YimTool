@@ -86,6 +86,9 @@ pub struct YimApp {
     last_refresh: Instant,
     confirm_steam: bool,
     confirm_cleanup: bool,
+    confirm_defender: bool,
+    /// 已检查过 Defender 排除项的游戏目录（避免每次刷新都启动 PowerShell）
+    defender_checked: Option<PathBuf>,
 }
 
 impl YimApp {
@@ -113,6 +116,8 @@ impl YimApp {
             last_refresh: Instant::now() - Duration::from_secs(10),
             confirm_steam: false,
             confirm_cleanup: false,
+            confirm_defender: false,
+            defender_checked: None,
         };
         app.apply_asset_overrides();
         state::log(&app.shared, t("app.startup_log"));
@@ -210,7 +215,114 @@ impl YimApp {
                 }
             }
         }
+        // 游戏目录变化时重新检查 Defender 排除项（PowerShell 调用较重，只在目录变化时做一次）
+        let need_def_check = {
+            let g = self.shared.lock().unwrap();
+            let same = match (&self.defender_checked, &g.game_dir) {
+                (Some(c), Some(d)) => c == d,
+                (None, None) => true,
+                _ => false,
+            };
+            !same && !g.defender_busy
+        };
+        if need_def_check {
+            let dir = {
+                let g = self.shared.lock().unwrap();
+                g.game_dir.clone()
+            };
+            match dir {
+                Some(d) => {
+                    self.defender_checked = Some(d);
+                    self.start_defender_check();
+                }
+                None => self.defender_checked = None,
+            }
+        }
         // 通过本程序启动的游戏已退出：仅更新状态（不再自动执行静默清理，清理/恢复需用户点击「清理并恢复」）
+    }
+
+    /// 后台检查游戏目录是否已在 Defender 排除项中
+    fn start_defender_check(&self) {
+        let sh = self.shared.clone();
+        if let Ok(mut g) = sh.lock() {
+            if g.defender_busy {
+                return;
+            }
+            g.defender_busy = true;
+        }
+        std::thread::spawn(move || {
+            let dir = match sh.lock() {
+                Ok(g) => g.game_dir.clone(),
+                Err(_) => None,
+            };
+            let Some(dir) = dir else {
+                if let Ok(mut g) = sh.lock() {
+                    g.defender_busy = false;
+                }
+                return;
+            };
+            let res = crate::defender::is_excluded(&dir);
+            if let Ok(mut g) = sh.lock() {
+                g.defender_busy = false;
+                match res {
+                    Ok(v) => {
+                        g.defender_excluded = Some(v);
+                        g.defender_note.clear();
+                    }
+                    Err(e) => {
+                        g.defender_excluded = None;
+                        g.defender_note = e;
+                    }
+                }
+            }
+        });
+    }
+
+    /// 把游戏目录加入 Defender 排除项（用户确认后调用）
+    fn start_defender_add(&self) {
+        let sh = self.shared.clone();
+        if let Ok(mut g) = sh.lock() {
+            if g.defender_busy {
+                return;
+            }
+            g.defender_busy = true;
+        }
+        std::thread::spawn(move || {
+            let dir = match sh.lock() {
+                Ok(g) => g.game_dir.clone(),
+                Err(_) => None,
+            };
+            let Some(dir) = dir else {
+                if let Ok(mut g) = sh.lock() {
+                    g.defender_busy = false;
+                }
+                return;
+            };
+            let p = dir.display().to_string();
+            let (msg, kind, mark) = match crate::defender::add_exclusion(&dir) {
+                Ok(()) => (tf("defender.added", &[("p", &p)]), ToastKind::Ok, "✔"),
+                Err(e) => (tf("defender.failed", &[("e", &e)]), ToastKind::Err, "✖"),
+            };
+            state::log(&sh, format!("{mark} {msg}"));
+            if let Ok(mut g) = sh.lock() {
+                g.defender_busy = false;
+            }
+            state::set_toast(&sh, kind, msg);
+            // 写入后回读，更新按钮状态
+            let after = crate::defender::is_excluded(&dir);
+            if let Ok(mut g) = sh.lock() {
+                match after {
+                    Ok(v) => {
+                        g.defender_excluded = Some(v);
+                        g.defender_note.clear();
+                    }
+                    Err(e) => {
+                        g.defender_excluded = None;
+                        g.defender_note = e;
+                    }
+                }
+            }
+        });
     }
 
     fn start_launch_flow(&mut self) {
@@ -465,6 +577,52 @@ impl eframe::App for YimApp {
                                         self.cfg.game_dir.clear();
                                         self.save_cfg();
                                         self.refresh_detection();
+                                    }
+                                });
+                            }
+
+                            // Defender 排除项：把游戏目录加入「病毒和威胁防护 → 排除项」，避免部署 WINMM.dll 被拦截
+                            if snap.game_dir.is_some() {
+                                ui.horizontal(|ui| {
+                                    ui.add_sized(
+                                        [80.0, 20.0],
+                                        egui::Label::new(
+                                            RichText::new(t("card1.defender")).color(C_DIM).size(13.0),
+                                        ),
+                                    );
+                                    if snap.defender_busy {
+                                        ui.label(
+                                            RichText::new(t("card1.defender_checking"))
+                                                .color(C_RUN)
+                                                .size(12.5),
+                                        );
+                                    } else if snap.defender_excluded == Some(true) {
+                                        ui.label(
+                                            RichText::new(t("card1.defender_added"))
+                                                .color(C_OK)
+                                                .size(12.5),
+                                        );
+                                    } else {
+                                        if hand(ui.add(egui::Button::new(
+                                            RichText::new(t("card1.defender_add")).size(12.0),
+                                        )))
+                                        .clicked()
+                                        {
+                                            self.confirm_defender = true;
+                                        }
+                                        if !snap.defender_note.is_empty() {
+                                            let short: String = snap.defender_note.chars().take(46).collect();
+                                            let tip = t("card1.defender_note_tip");
+                                            ui.label(
+                                                RichText::new(format!("⚠ {short}"))
+                                                    .color(C_WARN)
+                                                    .size(11.5),
+                                            )
+                                            .on_hover_text(format!(
+                                                "{}\n{}",
+                                                tip, snap.defender_note
+                                            ));
+                                        }
                                     }
                                 });
                             }
@@ -1048,6 +1206,59 @@ impl eframe::App for YimApp {
                 self.start_cleanup_restore();
             } else if !open {
                 self.confirm_cleanup = false;
+            }
+        }
+
+        // ---------------- 确认弹窗：添加 Defender 排除项 ----------------
+        if self.confirm_defender {
+            let mut open = true;
+            let mut run = false;
+            let dir_txt = snap
+                .game_dir
+                .as_ref()
+                .map(|d| d.display().to_string())
+                .unwrap_or_default();
+            egui::Window::new(t("modal.defender.title"))
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .open(&mut open)
+                .show(ctx, |ui| {
+                    ui.set_max_width(480.0);
+                    ui.label(RichText::new(t("modal.defender.question")).strong().size(14.0));
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new(tf("modal.defender.path", &[("p", &dir_txt)]))
+                            .monospace()
+                            .size(12.0)
+                            .color(C_DIM),
+                    );
+                    ui.add_space(6.0);
+                    ui.label(t("modal.defender.op1"));
+                    ui.label(t("modal.defender.op2"));
+                    ui.add_space(12.0);
+                    ui.horizontal(|ui| {
+                        if hand(ui.add(
+                            egui::Button::new(
+                                RichText::new(t("btn.confirm_defender"))
+                                    .color(Color32::from_rgb(24, 26, 32)),
+                            )
+                            .fill(C_ACCENT),
+                        ))
+                        .clicked()
+                        {
+                            run = true;
+                        }
+                        if hand(ui.button(t("btn.cancel"))).clicked() {
+                            self.confirm_defender = false;
+                        }
+                    });
+                });
+            if run {
+                self.confirm_defender = false;
+                self.start_defender_add();
+            } else if !open {
+                self.confirm_defender = false;
             }
         }
     }
