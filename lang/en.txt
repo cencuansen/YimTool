@@ -167,6 +167,7 @@ step.deploy_fsl=Deploy FSL (WINMM.dll → game folder)
 step.check_steam=Check Steam launch option -nobattleye
 step.launch_game=Launch GTA V Enhanced via Steam
 step.wait_window=Wait for game window
+step.note_remaining=enter Story Mode → open the YimMenuV2 menu → Network → Join → Public Solo Session
 step.inject_manual=Inject menu DLL (manually, on the main menu)
 step.inject_named=Inject {name}
 step.inject_named_manual=Inject {name} (manually, on the main menu)

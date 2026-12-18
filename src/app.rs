@@ -1121,6 +1121,16 @@ impl eframe::App for YimApp {
                                 });
                             }
 
+                            // 第 6 项为一般性说明（不是可检测的步骤）：注入完成后仍需在游戏内完成的剩余操作
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label(RichText::new("·").color(C_DIM).size(14.0));
+                                ui.label(
+                                    RichText::new(format!("6. {}", t("step.note_remaining")))
+                                        .color(C_DIM)
+                                        .size(13.0),
+                                );
+                            });
+
                             });
 
                         // ---------------- 日志 ----------------

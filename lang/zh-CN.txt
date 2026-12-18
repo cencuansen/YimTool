@@ -166,6 +166,7 @@ step.deploy_fsl=部署 FSL（WINMM.dll → 游戏目录）
 step.check_steam=检查 Steam 启动参数 -nobattleye
 step.launch_game=通过 Steam 启动 GTA V 增强版
 step.wait_window=等待游戏窗口出现
+step.note_remaining=进入故事模式 → 呼出 YimMenuV2 菜单 → 网络 → 加入 → 公开单人战局
 step.inject_manual=注入菜单 DLL（在主菜单界面手动注入）
 step.inject_named=注入 {name}
 step.inject_named_manual=注入 {name}（在主菜单界面手动注入）
