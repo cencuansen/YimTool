@@ -1,0 +1,8 @@
+/target
+/work
+/logs
+/config.ini
+/dist
+/resources
+/selftest*.txt
+/YimTool.old.exe

@@ -1,0 +1,245 @@
+# YimTool 语言映射文件 — 简体中文 (zh-CN)
+# 格式：key=value ；以 # 开头的行是注释。可以自行修改等号右侧的文字（不要动左侧 key）。
+# 花括号占位符（如 {pid}）会在运行时替换，请保留不要删除。
+
+window.title=YimTool · YimMenuV2 + FSL 快捷启动器
+app.subtitle=GTA V 增强版 · YimMenuV2 + FSL 快捷启动器
+app.version=v0.1
+app.startup_log=YimTool 启动
+app.folder_dialog=选择 GTA V 增强版安装目录（包含 GTA5_Enhanced.exe）
+app.game_dir_set=已设置游戏目录：{dir}
+app.game_dir_invalid=所选目录中没有 GTA5_Enhanced.exe，请选择正确的安装目录
+app.res_set=已更新资源：{label} → {path}
+app.res_invalid_fsl=请选择 WINMM.dll 作为 FSL 文件
+app.res_invalid_xenos=请选择可执行文件（.exe）作为注入器
+app.res_invalid_menu=请选择 DLL 文件（.dll）作为菜单
+
+common.empty=（空）
+common.sep=；
+
+card1.title=① 环境检测
+card1.game_dir=游戏目录
+card1.game_dir_missing=未检测到（请点击「选择目录…」手动指定）
+card1.source=来源：{src}
+card1.select=选择…
+card1.auto=恢复自动检测
+card1.res_missing=缺少文件
+card1.locked_tip=游戏正在运行，无法更改目录或资源
+card1.pick_fsl_title=选择 FSL 文件（WINMM.dll）
+card1.pick_xenos_title=选择注入器（Xenos64.exe）
+card1.pick_menu_title=选择菜单 DLL
+card1.resources=资源文件
+res.fsl=FSL
+res.injector=注入器
+res.menu=菜单
+res.ok={label}：{file}（{size} MB）
+res.missing={label}：缺少 {file}
+card1.game_proc=游戏进程
+card1.proc_running=● 运行中 · PID {pid}
+card1.proc_stopped=● 未运行
+card1.be_running=⚠ BattlEye 进程运行中
+
+src.manual=手动指定
+src.process=运行中的游戏进程
+src.steam=Steam 清单
+src.registry=注册表
+src.scan=常见路径扫描
+
+card2.title=② Steam 启动参数 -nobattleye
+card2.account=Steam 账号
+card2.not_detected=未检测到
+card2.launch_option=启动参数
+card2.ok=✔ 已配置 -nobattleye（LaunchOptions = "{v}"）
+card2.missing=✖ 未配置 -nobattleye（当前 LaunchOptions = "{v}"）
+card2.none=✖ 未配置 -nobattleye（可一键写入）
+card2.configuring=正在配置…
+card2.auto=自动配置 -nobattleye
+card2.no_change=无需修改
+card2.steam_running_note=Steam 正在运行：写入前会临时退出 Steam，写完自动重启
+
+card3.title=③ 启动 / 注入
+block.no_game_dir=未检测到游戏目录，请先点击「选择目录…」
+block.missing_res=缺少资源文件（请检查 resources\\fsl、injector、menu）
+block.steam_error=Steam 状态异常：{err}
+block.steam_opt=Steam 启动参数缺少 -nobattleye，请先在上方点击「自动配置 -nobattleye」
+block.running_external=游戏正在运行（非本次 YimTool 启动），请先退出游戏后再操作
+block.injected=游戏已启动，菜单已注入
+block.game_running=游戏已启动
+inject_block.missing_res=缺少资源文件（需要 Xenos64.exe 和菜单 DLL）
+inject_block.injecting=正在注入，请稍候…
+inject_block.running=启动流程进行中，请等待窗口出现
+inject_block.cleaning=正在清理并恢复，请稍候…
+inject_block.no_pid=未检测到 GTA5_Enhanced.exe 进程
+inject_block.no_window=尚未检测到游戏窗口
+inject_block.running_external=游戏正在运行但并非由本次 YimTool 启动，已禁用注入
+inject_block.injected=菜单已注入（检测到 YimMenu 控制台窗口），无需重复注入
+cleanup_block.cleaning=正在清理…
+cleanup_block.busy=其他操作进行中
+cleanup_block.not_launched=需先通过本程序「启动」游戏，并在游戏退出后可用
+cleanup_block.running=游戏仍在运行，退出游戏后可用
+cleanup_block.running_external=游戏正在运行但并非由本次 YimTool 启动，已禁用清理并恢复
+cleanup_block.nothing=没有需要清理的内容：游戏目录没有 WINMM.dll，且 Steam 启动参数未设置 -nobattleye
+btn.start=▶ 启动
+btn.inject=注入菜单
+btn.cleanup=清理并恢复
+btn.cleaning=正在清理…
+btn.cancel=取消
+btn.confirm_run=确认并执行
+btn.confirm_clean=确认清理
+hover.cannot_start=无法启动：{reason}
+hover.cannot_inject=无法注入：{reason}
+hover.cannot_cleanup=无法清理：{reason}
+warn.cannot_start=⚠ 无法启动：{reason}
+status.injecting=⏳ 正在调用 Xenos64.exe 注入 YimMenu DLL…
+status.cleaning=⏳ 正在清理游戏目录并移除 Steam 启动参数…
+
+card4.title=运行日志
+card4.autosave=自动保存至 logs\\{date}.log
+card4.empty=暂无日志
+
+modal.steam.title=配置 Steam 启动参数 -nobattleye
+modal.steam.line1=Steam 正在运行，直接修改 localconfig.vdf 会在 Steam 退出时被覆盖。
+modal.steam.line2=是否由本工具自动执行：① 关闭 Steam → ② 写入 -nobattleye → ③ 重新启动 Steam？
+modal.cleanup.title=清理并恢复
+modal.cleanup.question=是否确认清理游戏目录并移除启动参数？
+modal.cleanup.ops=将执行以下操作：
+modal.cleanup.op1=① 删除游戏目录残留的 WINMM.dll（若有本工具创建的备份则自动恢复）
+modal.cleanup.op2=② 移除 Steam 启动参数 -nobattleye（Steam 运行时将临时退出并自动重启）
+
+# ---- game.rs ----
+game.err.missing_fsl=缺少 FSL 资源：{p}
+game.err.backup_failed=备份原有 WINMM.dll 失败（可能被占用）：{e}
+game.err.copy_failed=复制 WINMM.dll 失败：{e}
+game.err.locked_no_proc=WINMM.dll 被占用，且无法启动清理进程
+game.inject.missing_xenos=缺少注入器：{p}
+game.inject.missing_menu=缺少菜单 DLL：{p}
+game.inject.workdir_failed=创建 work 目录失败：{e}
+game.inject.profile_failed=写入 Xenos 注入配置失败：{e}
+game.inject.admin_hint=（需要管理员权限，请以管理员身份运行本程序）
+game.inject.spawn_failed=启动 Xenos64.exe 失败：{e}{hint}
+game.inject.timeout=Xenos64.exe 超过 30 秒未退出，已终止
+game.inject.log_failed=Xenos 日志显示注入失败：{line}
+game.inject.ok_verified=注入成功，已确认 {name} 在游戏进程 (PID {pid}) 中加载
+game.inject.ok_unverified=Xenos 已执行注入（退出码 {code}），但未确认模块加载，请进入游戏按 INSERT 验证
+game.inject.no_signal=未收到注入成功信号（Xenos 退出码 {code}，日志：{log}）
+game.inject.log_none=无新增内容
+game.inject.log_read=已读取
+
+# ---- steam.rs ----
+steam.err.no_dir=未找到 Steam 安装目录
+steam.err.no_account=未找到 Steam 账号信息 (loginusers.vdf)
+steam.err.no_localconfig=未找到 localconfig.vdf：{p}
+steam.err.read_localconfig=读取 localconfig.vdf 失败：{e}
+steam.err.no_apps_node=localconfig.vdf 中未找到 Apps 节点
+steam.err.read_local=读取 {p} 失败：{e}
+steam.err.tmp_write=写入临时文件失败：{e}
+steam.err.write_back=写回 localconfig.vdf 失败：{e}
+steam.err.not_running_no_dir=Steam 未运行，且未找到 Steam 安装目录
+steam.err.cannot_start=无法启动 Steam
+steam.err.launch_url=调用 {url} 失败
+
+# ---- state.rs ----
+step.deploy_fsl=部署 FSL（WINMM.dll → 游戏目录）
+step.check_steam=检查 Steam 启动参数 -nobattleye
+step.launch_game=通过 Steam 启动 GTA V 增强版
+step.wait_window=等待游戏窗口出现
+step.inject_manual=注入菜单 DLL（手动）
+step.inject_named=注入 {name}
+step.inject_named_manual=注入 {name}（手动）
+state.cancel.log=已取消
+state.cancel.toast=已取消启动流程
+state.cancel.detail=已取消
+state.flow.start===== 开始启动流程 =====
+state.deploy.copying=正在复制 WINMM.dll…
+state.deploy.already=游戏目录已存在相同的 WINMM.dll（{size} MB）
+state.deploy.copied_backup=已复制 WINMM.dll（{size} MB），原有文件已备份为 WINMM.dll.yimtool.bak
+state.deploy.copied=已复制 WINMM.dll 到游戏目录（{size} MB）
+state.steam.reading=读取 Steam 启动参数…
+state.steam.ok_account=Steam 账号 {who} 已配置 -nobattleye
+state.steam.current_lacks=当前启动参数为「{v}」，缺少 -nobattleye
+state.steam.not_configured=尚未配置 -nobattleye
+state.steam.fail_suffix={reason}。请先点击上方「自动配置 -nobattleye」后再启动
+state.game.already_running_log=检测到游戏已在运行（PID {pid}），跳过启动
+state.game.already_running_detail=游戏已在运行（PID {pid}）
+state.game.launching=正在通过 Steam 启动…
+state.game.launch_sent_log=已发送 steam://rungameid/3240220
+state.game.launch_ok_detail=已通过 Steam 启动（steam://rungameid/3240220）
+state.wait.proc=等待 GTA5_Enhanced.exe 进程…
+state.wait.proc_timeout=等待游戏进程超时（4 分钟），请检查 Steam 是否正常启动游戏
+state.proc.detected=检测到游戏进程 GTA5_Enhanced.exe（PID {pid}）
+state.proc.be_warn=⚠ 检测到 GTA5_Enhanced_BE.exe（BattlEye）正在运行，-nobattleye 可能未生效！
+state.wait.window=已检测到进程，等待游戏窗口出现…
+state.err.proc_exited=游戏进程已退出
+state.err.window_timeout=等待游戏窗口超时（180 秒），游戏仍在运行，可稍后直接点击「注入」
+state.window.detected=已检测到游戏窗口（PID {pid}，进程启动后 {elapsed} 秒）
+state.flow.done_log===== 启动流程完成：请等待游戏进入主菜单后点击「注入」 =====
+state.flow.done_toast=游戏窗口已出现：进入主菜单后点击「注入」加载菜单
+state.cfg.start=开始配置 Steam 启动参数 -nobattleye…
+state.cfg.already=已配置 -nobattleye，无需修改
+state.cfg.err_no_dir=未找到 Steam 安装目录
+state.cfg.err_no_acc=未找到 Steam 账号信息
+state.cfg.err_no_lc=未找到 {p}
+state.cfg.shutdown=Steam 正在运行，先执行 steam.exe -shutdown 关闭 Steam…
+state.cfg.shutdown_fail=无法自动退出 Steam，请手动完全退出 Steam 后重试
+state.cfg.steam_exited=Steam 已退出
+state.cfg.wrote=已写入 LaunchOptions：{v}
+state.cfg.restarting=正在重新启动 Steam…
+state.cfg.restarted=Steam 已重新启动
+state.cfg.restart_fail=⚠ Steam 重启失败，请手动启动 Steam
+state.cfg.ok_written=已写入 -nobattleye，Steam 启动参数配置完成
+state.cfg.ok_verified=校验通过：-nobattleye 已存在
+state.cfg.verify_fail=写入后校验失败（Steam 可能覆盖了配置），请重试
+state.inject.busy=启动流程进行中，请等待窗口出现后再注入
+state.inject.no_proc=未检测到 GTA5_Enhanced.exe 进程
+state.inject.running=正在调用 Xenos64.exe 注入（PID {pid}）…
+state.inject.log=手动注入：调用 Xenos64.exe --run 注入 {name}（PID {pid}）
+state.clean.err_running=游戏仍在运行，请先退出游戏再清理
+state.auto_clean.start_log===== 检测到游戏已退出：开始静默清理并恢复 =====
+state.auto_clean.start_toast=游戏已退出：正在后台清理并恢复（删除 WINMM.dll、移除 Steam 启动参数）…
+state.clean.start===== 开始清理并恢复 =====
+state.clean.no_game_dir=未检测到游戏目录，跳过 WINMM.dll 清理
+state.clean.nothing=游戏目录中没有需要清理的 WINMM.dll
+state.clean.removed_backup=已删除游戏目录残留的 WINMM.dll，并恢复原有备份
+state.clean.removed=已删除游戏目录残留的 WINMM.dll
+state.clean.watcher=WINMM.dll 被占用，已启动后台清理进程，稍后自动删除
+state.clean.fail=清理 WINMM.dll 失败：{e}
+state.clean.steam_none=Steam 启动参数已不含 -nobattleye，无需修改
+state.clean.steam_removed=已从 LaunchOptions 移除 -nobattleye（当前值：{v}）
+state.clean.steam_verify_fail=移除后校验失败，-nobattleye 仍存在
+state.clean.steam_ok=已移除 Steam 启动参数 -nobattleye
+state.clean.steam_nochange=Steam 启动参数无需修改
+state.clean.steam_fail=移除 Steam 启动参数失败：{e}
+state.clean.steam_cannot=无法移除 Steam 启动参数：{e}
+state.clean.steam_noacc=未找到 Steam 账号或 localconfig.vdf
+state.clean.done_log===== 清理并恢复完成 =====
+state.clean.done_nothing=清理完成：没有需要清理的内容
+state.clean.done_ok=清理完成：{items}
+state.clean.done_err=清理未完全成功：{items}
+state.exit.winmm_prefix=退出清理：{msg}
+state.exit.no_dir=未检测到游戏目录，无需清理 WINMM.dll
+state.exit.nothing=游戏目录中没有需要清理的 WINMM.dll
+state.exit.removed_backup=已删除部署的 WINMM.dll，并恢复了原有备份
+state.exit.removed=已删除游戏目录中的 WINMM.dll
+state.exit.locked=游戏仍在运行，WINMM.dll 被占用：已启动后台清理进程，游戏退出后将自动删除
+state.exit.fail=清理 WINMM.dll 失败：{e}
+state.exit.steam_prefix=退出清理（Steam）：{msg}
+state.exit.steam_spawned=已在后台静默移除 Steam 启动参数 -nobattleye（Steam 在运行时将自动关闭并重启）
+state.exit.steam_spawn_fail=✖ 无法启动后台清理进程，未能移除 Steam 启动参数 -nobattleye
+state.exit.steam_none=Steam 启动参数已不含 -nobattleye，无需修改
+state.exit.summary={winmm}；Steam：{steam}
+state.exit.skip_running=游戏仍在运行，已跳过退出清理（不删除 WINMM.dll，也不移除 Steam 启动参数）
+state.sc.none=启动参数已不含 -nobattleye，无需修改
+state.sc.no_dir=✖ 未找到 Steam 安装目录，无法移除启动参数
+state.sc.no_acc=✖ 未找到 Steam 账号信息，无法移除启动参数
+state.sc.no_lc=✖ 未找到 localconfig.vdf，无法移除启动参数
+state.sc.shutdown=Steam 正在运行，先执行 steam.exe -shutdown 关闭 Steam…
+state.sc.shutdown_fail=✖ 无法自动退出 Steam，未能移除启动参数（请手动退出 Steam 后重试）
+state.sc.exited=Steam 已退出
+state.sc.removed=已移除 -nobattleye（当前 LaunchOptions：{v}）
+state.sc.restarting=正在重新启动 Steam…
+state.sc.restarted=Steam 已重新启动
+state.sc.restart_fail=⚠ Steam 重启失败，请手动启动 Steam
+state.sc.verify_fail=✖ 移除后校验失败，-nobattleye 仍存在
+state.sc.done=完成
+state.sc.nochange=启动参数无需修改
+state.sc.fail=✖ 移除启动参数失败：{e}
