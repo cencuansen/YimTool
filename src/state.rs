@@ -235,6 +235,17 @@ pub fn set_step(sh: &Arc<Mutex<Shared>>, idx: usize, status: StepStatus, detail:
     }
 }
 
+/// 把步骤列表恢复为初始「待执行」状态（游戏退出、清理并恢复完成后调用）
+pub fn reset_steps(sh: &Arc<Mutex<Shared>>) {
+    if let Ok(mut g) = sh.lock() {
+        if g.phase == Phase::Running || g.injecting || g.cleaning {
+            return;
+        }
+        g.steps = default_steps();
+        g.phase = Phase::Idle;
+    }
+}
+
 pub fn set_toast(sh: &Arc<Mutex<Shared>>, kind: ToastKind, text: impl Into<String>) {
     if let Ok(mut g) = sh.lock() {
         g.toast = Some(Toast::new(kind, text));
@@ -729,6 +740,8 @@ pub fn run_cleanup_restore(sh: Arc<Mutex<Shared>>, assets: Assets, exe: PathBuf)
         g.launched_by_tool = false;
         g.game_exited = false;
     }
+    // 清理完成：步骤列表回到初始待执行状态，避免残留上一次的进度信息
+    reset_steps(&sh);
     log(&sh, t("state.clean.done_log"));
     let sep = t("common.sep");
     if err_msgs.is_empty() {

@@ -202,6 +202,13 @@ impl YimApp {
                     g.game_exited = true;
                 }
             }
+            // 游戏已退出：步骤列表回到初始待执行状态（不保留上一次的完成/失败进度）
+            if pid.is_none() && prev_pid.is_some() {
+                if g.phase != state::Phase::Running && !g.injecting && !g.cleaning {
+                    g.steps = state::default_steps();
+                    g.phase = state::Phase::Idle;
+                }
+            }
         }
         // 通过本程序启动的游戏已退出：仅更新状态（不再自动执行静默清理，清理/恢复需用户点击「清理并恢复」）
     }
